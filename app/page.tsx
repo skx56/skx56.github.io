@@ -12,10 +12,10 @@ export default function Home() {
     <main className="relative">
       <Navbar />
       <HeroPaint />
+      <ProjectsSection />
       <AboutSection />
       <ExperienceSection />
       <PositionsSection />
-      <ProjectsSection />
       <SkillsSection />
       <ContactSection />
     </main>

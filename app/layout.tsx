@@ -2,8 +2,6 @@ import type { Metadata } from 'next'
 import { Inter, Space_Grotesk, Nunito } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/context/ThemeContext'
-import SiteLoader from '@/components/SiteLoader'
-import GauntletCursorLoader from '@/components/GauntletCursorLoader'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -26,7 +24,7 @@ const nunito = Nunito({
 export const metadata: Metadata = {
   title: 'Saksham Ojha — Full-Stack & Applied AI Developer',
   description:
-    'Portfolio of Saksham Ojha, a Full-Stack & Applied AI Developer from IIT Roorkee. Building voice agents, SQL agents, eval harnesses, and AI-powered products.',
+    'Portfolio of Saksham Ojha, a Full-Stack & Applied AI Developer from IIT Roorkee. Building Docuquery, Syntra AI, Echo and Grain.',
   keywords: [
     'Saksham Ojha',
     'Full Stack Developer',
@@ -78,8 +76,6 @@ export default function RootLayout({
     <html lang="en" className="scroll-smooth" data-theme="dark">
       <body className={`${inter.variable} ${spaceGrotesk.variable} ${nunito.variable} font-sans antialiased`}>
         <ThemeProvider>
-          <GauntletCursorLoader />
-          <SiteLoader />
           {children}
         </ThemeProvider>
       </body>

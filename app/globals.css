@@ -450,3 +450,32 @@ body {
   100% { content: ""; right: 0; }
 }
 
+
+.studio{min-height:96svh;display:grid;grid-template-columns:48% 52%;align-items:center;padding:86px max(6vw, (100vw - 1340px)/2) 42px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 76% 44%,#3859db26,transparent 46%),radial-gradient(ellipse at 24% 95%,#00b89e0d, transparent 45%);font-family:var(--font-inter),sans-serif}
+.studio:before{content:'';position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--text-label) .7px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(105deg,transparent 25%,black);opacity:.56}
+.studio small,.controls,.actions,.actions a,.controls button{display:flex;align-items:center;gap:12px}
+.studio small{font:600 11px ui-monospace,monospace;letter-spacing:.17em;text-transform:uppercase;color:var(--text-secondary)}
+.studio i{background:#27deac;width:8px;height:8px;border-radius:50%;box-shadow:0 0 14px #27deac}
+.studio h1{font:700 clamp(74px,9.1vw,140px)/.88 var(--font-space-grotesk),sans-serif;letter-spacing:-.084em;margin:32px 0}
+.studio h1 span{color:#2dd4bf}
+.studio h2{font-size:clamp(18px,1.64vw,26px);letter-spacing:-.04em;font-weight:600}
+.studio p{max-width:435px;color:var(--text-secondary);font-size:17px;line-height:1.65;margin:14px 0 32px}
+.actions a,.controls{border:1px solid var(--divider);border-radius:50px;padding:15px 22px;font-weight:600;font-size:14px;transition:.24s}
+.actions a:first-child{background:#62f3d3;color:#061818}
+.actions a:hover{transform:translateY(-4px);border-color:#14b8a6;box-shadow:0 8px 30px #14b8a622}
+.actions svg{font-size:19px}
+.art{display:grid;justify-items:center;position:relative}
+.art canvas{width:100%;max-width:72svh;aspect-ratio:1;cursor:grab;touch-action:pan-y}
+.art canvas:active{cursor:grabbing}
+.controls{padding:5px;gap:2px;background:var(--bg-card)}
+.controls button{padding:9px 15px;border-radius:30px;font-size:13px;color:var(--text-secondary)}
+.controls button:hover,.controls button[aria-pressed=true]{background:var(--text-primary);color:var(--bg)}
+.art small{margin-top:16px;font-size:10px}
+@media(max-width:800px){
+.studio{grid-template-columns:1fr;padding:105px 7vw 24px}
+.studio h1{font-size:min(18vw,110px);margin:21px 0}
+.studio p{font-size:15px;margin:10px 0 21px}
+.actions a{padding:12px 15px;font-size:13px;gap:6px}
+.art canvas{max-width:440px}
+}
+@media(prefers-reduced-motion:reduce){html.scroll-smooth,html{scroll-behavior:auto}}

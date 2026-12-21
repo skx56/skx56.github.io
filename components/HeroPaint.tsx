@@ -1,209 +1,230 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import CoffeeButton from '@/components/CoffeeButton'
+import { useState, useRef, useEffect } from 'react'
+import {
+  FiArrowDownRight,
+  FiArrowUpRight,
+  FiPause,
+  FiPlay,
+  FiRotateCw,
+} from 'react-icons/fi'
 import { useTheme } from '@/context/ThemeContext'
 
-export default function PaintHero() {
-  const [showName, setShowName] = useState(false)
-  const [showSubtitle, setShowSubtitle] = useState(false)
-  const [showScroll, setShowScroll] = useState(false)
+const shapes = ['Knot', 'Wave', 'Bloom']
+const tau = Math.PI * 2
+const { cos, sin } = Math
+
+// Sweep circular sections along a space curve using a local orthogonal frame.
+function sculpture(mode: number) {
+  function path(t: number) {
+    const r =
+      mode === 0
+        ? 1.27 + 0.52 * cos(3 * t)
+        : mode === 1
+          ? 1.55
+          : 1.27 + 0.44 * cos(5 * t)
+    const a = mode === 0 ? 2 * t : t
+    return [
+      r * cos(a),
+      r * sin(a),
+      mode === 0
+        ? 0.78 * sin(3 * t)
+        : mode === 1
+          ? 0.82 * sin(3 * t)
+          : 0.5 * cos(5 * t),
+    ]
+  }
+  return Array.from({ length: 280 }, (_, i) => {
+    const t = (i * tau) / 280,
+      center = path(t)
+    const d = path(t + 0.001).map((n, j) => n - center[j])
+    const [x, y, z] = d.map((n) => n / Math.hypot(...d))
+    const l = Math.hypot(x, y)
+    const radius =
+      mode === 0 ? 0.49 : mode === 1 ? 0.42 + 0.18 * cos(4 * t) : 0.38
+    const points = Array.from({ length: 40 }, (_, k) => {
+      const a = (k * tau) / 40,
+        u = radius * cos(a),
+        v = radius * sin(a)
+      return [
+        center[0] + (-y * u - x * z * v) / l,
+        center[1] + (x * u - y * z * v) / l,
+        center[2] + l * v,
+      ]
+    })
+    return { points, center, t, depth: 0 }
+  })
+}
+
+export default function HeroPaint() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const angles = useRef({ x: 0.44, y: -0.32, down: false })
+  const [mode, setMode] = useState(0)
+  const [paused, pause] = useState(true)
   const { theme } = useTheme()
-  const isLight = theme === 'light'
-
   useEffect(() => {
-    const t1 = setTimeout(() => setShowName(true), 300)
-    const t2 = setTimeout(() => setShowSubtitle(true), 800)
-    const t3 = setTimeout(() => setShowScroll(true), 1400)
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-      clearTimeout(t3)
-    }
+    const media = matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => pause(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
   }, [])
-
+  useEffect(() => {
+    const canvas = ref.current!,
+      ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const rings = sculpture(mode),
+      a = angles.current
+    let frame = 0,
+      last = 0,
+      visible = false,
+      dirty = true
+    const resize = new ResizeObserver(() => {
+      canvas.width = canvas.height = Math.round(
+        canvas.clientWidth * Math.min(devicePixelRatio, 2),
+      )
+      dirty = true
+    })
+    resize.observe(canvas)
+    function draw(time: number) {
+      if (!visible || !ctx) return
+      frame = requestAnimationFrame(draw)
+      if (!dirty && (time - last < 33 || (paused && !a.down))) return
+      if (!paused && !a.down) a.y += Math.min(50, time - last) * 0.00019
+      last = time
+      dirty = false
+      const w = canvas.width
+      ctx.clearRect(0, 0, w, w)
+      const c = cos(a.x),
+        s = sin(a.x),
+        h = cos(a.y),
+        b = sin(a.y)
+      for (const ring of rings) {
+        const [x, y, z] = ring.center
+        ring.depth = (z * h - x * b) * c + y * s
+      }
+      rings.sort((p, q) => p.depth - q.depth)
+      for (const { points, t, depth } of rings) {
+        ctx.beginPath()
+        for (const [x, y, z] of points) {
+          const v = z * h - x * b,
+            scale = (w * 0.195 * 8) / (8 - v * c - y * s)
+          ctx.lineTo(
+            w / 2 + (x * h + z * b) * scale,
+            w / 2 + (y * c - v * s) * scale,
+          )
+        }
+        ctx.closePath()
+        const hue = 204 + 48 * sin(t * 2 + 0.6) + 14 * depth
+        ctx.fillStyle =
+          theme === 'dark' ? 'rgba(7,11,24,.16)' : 'rgba(243,250,248,.19)'
+        ctx.fill()
+        ctx.lineWidth = w * 0.00165
+        ctx.strokeStyle =
+          'hsla(' +
+          hue +
+          ',94%,' +
+          ((theme === 'dark' ? 66 : 37) + depth * 9) +
+          '%,.86)'
+        ctx.stroke()
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      cancelAnimationFrame(frame)
+      if (visible) frame = requestAnimationFrame(draw)
+    })
+    observer.observe(canvas)
+    let px = 0,
+      py = 0
+    canvas.onpointerdown = (e) => {
+      a.down = true
+      px = e.clientX
+      py = e.clientY
+      canvas.setPointerCapture(e.pointerId)
+    }
+    canvas.onpointermove = (e) => {
+      if (!a.down) return
+      a.y += (e.clientX - px) * 0.012
+      a.x += (e.clientY - py) * 0.012
+      px = e.clientX
+      py = e.clientY
+      dirty = true
+    }
+    canvas.onlostpointercapture = () => {
+      a.down = false
+    }
+    canvas.onkeydown = (e) => {
+      if (!e.key.startsWith('Arrow')) return
+      e.preventDefault()
+      a.x += e.key === 'ArrowUp' ? -0.2 : e.key === 'ArrowDown' ? 0.2 : 0
+      a.y += e.key === 'ArrowLeft' ? -0.2 : e.key === 'ArrowRight' ? 0.2 : 0
+      dirty = true
+    }
+    return () => {
+      observer.disconnect()
+      resize.disconnect()
+      cancelAnimationFrame(frame)
+      a.down = false
+      canvas.onpointerdown =
+        canvas.onpointermove =
+        canvas.onlostpointercapture =
+        canvas.onkeydown =
+          null
+    }
+  }, [mode, paused, theme])
   return (
-    <section className="relative w-full h-screen overflow-hidden" id="home">
-      {/* Background */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(20,184,166,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 80% 20%, rgba(14,165,233,0.08) 0%, transparent 50%), var(--bg)',
-        }}
-      />
-
-      {/* Subtle grid overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            'linear-gradient(var(--divider) 1px, transparent 1px), linear-gradient(90deg, var(--divider) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }}
-      />
-
-      {/* Drifting aurora glow */}
-      <div className="hero-aurora hero-aurora-1" />
-      <div className="hero-aurora hero-aurora-2" />
-
-      {/* Hero text overlay */}
-      <div
-        className="absolute inset-0 flex flex-col items-center justify-center z-10"
-        style={{ paddingTop: '6vh' }}
-      >
-        {/* Name + Coffee Button */}
-        <div
-          className={`flex items-center justify-center gap-5 flex-wrap px-4 transition-all duration-1000 ${
-            showName ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-          }`}
-        >
-          <h1
-            className="font-black text-center leading-none select-none"
-            style={{
-              fontSize: 'clamp(2.4rem, 9vw, 8.5rem)',
-              letterSpacing: '-0.03em',
-              fontFamily: "var(--font-space-grotesk), 'Inter', sans-serif",
-              background:
-                'linear-gradient(120deg, var(--text-primary) 0%, #14B8A6 45%, #0EA5E9 70%, #22D3EE 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              filter: 'drop-shadow(0 0 40px rgba(20,184,166,0.25))',
-            }}
-          >
-            Saksham Ojha
-          </h1>
-
-          {/* Coffee button — hidden on phones */}
-          <div className="hidden sm:block" style={{ transform: 'rotate(-6deg)', flexShrink: 0 }}>
-            <CoffeeButton />
-          </div>
+    <section className="studio" id="home">
+      <div className="intro">
+        <small>
+          <i /> IIT Roorkee &nbsp;/&nbsp; India
+        </small>
+        <h1>
+          Saksham
+          <br />
+          Ojha<span>.</span>
+        </h1>
+        <h2>Full-stack developer &amp; applied AI engineer</h2>
+        <p>
+          I build voice agents you can interrupt, document search you can
+          verify, and tools for working with data.
+        </p>
+        <div className="actions">
+          <a href="#projects">
+            Explore projects <FiArrowDownRight />
+          </a>
+          <a href="/SakshamOjha_Resume.pdf" target="_blank" rel="noopener">
+            Résumé <FiArrowUpRight />
+          </a>
         </div>
-
-        {/* Minimal decorative line */}
-        {showName && (
-          <div className="flex items-center gap-3 mt-5 mb-5">
-            <div
-              className="h-[1px] w-16"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent, rgba(20,184,166,0.5))',
-              }}
-            />
-            <div
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: '#14B8A6' }}
-            />
-            <div
-              className="h-[1px] w-16"
-              style={{
-                background:
-                  'linear-gradient(90deg, rgba(20,184,166,0.5), transparent)',
-              }}
-            />
-          </div>
-        )}
-
-        {/* Subtitle */}
-        <div
-          className={`transition-all duration-1000 delay-200 ${
-            showSubtitle ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
-          <p
-            className="text-center font-medium tracking-[0.22em] uppercase"
-            style={{
-              fontFamily: "var(--font-space-grotesk), 'Inter', sans-serif",
-              fontSize: 'clamp(0.8rem, 2.2vw, 1.25rem)',
-              backgroundImage: isLight
-                ? 'linear-gradient(90deg, #0f766e, #0284c7, #0f766e)'
-                : 'linear-gradient(90deg, #a5f3fc, #38bdf8, #99f6e4)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              filter: isLight
-                ? 'drop-shadow(0 1px 2px rgba(15,118,110,0.2))'
-                : 'drop-shadow(0 0 18px rgba(129,140,248,0.5)) drop-shadow(0 0 40px rgba(165,243,252,0.2))',
-              letterSpacing: '0.22em',
-            }}
-          >
-            Full-Stack &amp; Applied AI Developer
-          </p>
-          <p
-            className="text-center mt-2"
-            style={{
-              fontFamily: "var(--font-inter), 'Inter', sans-serif",
-              fontSize: 'clamp(0.7rem, 1.5vw, 0.95rem)',
-              color: 'var(--text-muted)',
-              letterSpacing: '0.12em',
-            }}
-          >
-            IIT Roorkee · B.Tech ’27
-          </p>
-        </div>
-
-        {/* CTA Buttons */}
-        {showSubtitle && (
-          <div
-            className="flex flex-col sm:flex-row gap-4 mt-8 justify-center items-center px-6"
-            style={{ animation: 'fadeInUp 0.8s ease 0.2s both' }}
-          >
-            <a
-              href="#projects"
-              className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide transition-all duration-300 hover:scale-105"
-              style={{
-                fontFamily: "var(--font-space-grotesk), 'Inter', sans-serif",
-                background: 'linear-gradient(135deg, #14B8A6, #0EA5E9 70%, #22D3EE)',
-                color: 'white',
-                boxShadow: '0 0 30px rgba(20,184,166,0.4), 0 0 60px rgba(34,211,238,0.15)',
-              }}
-            >
-              View Projects
-            </a>
-            <a
-              href="mailto:sakshamojha96@gmail.com"
-              className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide transition-all duration-300 hover:scale-105"
-              style={{
-                fontFamily: "var(--font-space-grotesk), 'Inter', sans-serif",
-                border: '2px solid rgba(15,118,110,0.35)',
-                background: isLight ? 'rgba(15,118,110,0.06)' : 'rgba(255,255,255,0.06)',
-                color: 'var(--text-primary)',
-                backdropFilter: 'blur(10px)',
-              }}
-            >
-              Get in Touch
-            </a>
-          </div>
-        )}
       </div>
-
-      {/* Scroll indicator */}
-      {showScroll && (
-        <div
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2"
-          style={{ animation: 'fadeIn 1s ease both' }}
-        >
-          <span
-            className="text-xs tracking-widest uppercase"
-            style={{ color: 'var(--text-label)' }}
+      <div className="art">
+        <canvas
+          ref={ref}
+          tabIndex={0}
+          aria-label="3D sculpture. Drag or use arrow keys to rotate."
+        />
+        <div className="controls">
+          {shapes.map((s, i) => (
+            <button
+              key={s}
+              aria-pressed={mode === i}
+              onClick={() => setMode(i)}
+            >
+              {s}
+            </button>
+          ))}
+          <button
+            onClick={() => pause(!paused)}
+            aria-label={paused ? 'Play rotation' : 'Pause rotation'}
           >
-            Scroll
-          </span>
-          <div
-            className="w-6 h-10 rounded-full border flex items-start justify-center pt-2"
-            style={{ borderColor: 'var(--bg-card-border)' }}
-          >
-            <div
-              className="w-1 h-3 rounded-full"
-              style={{
-                background: 'linear-gradient(180deg, #14B8A6, transparent)',
-                animation: 'float 1.5s ease-in-out infinite',
-              }}
-            />
-          </div>
+            {paused ? <FiPlay /> : <FiPause />}
+          </button>
         </div>
-      )}
+        <small>
+          <FiRotateCw /> Drag to rotate
+        </small>
+      </div>
     </section>
   )
 }

@@ -29,6 +29,38 @@ interface Project {
 
 const projects: Project[] = [
   {
+    id: 'docuquery',
+    title: 'Docuquery',
+    shortTitle: 'Docuquery',
+    icon: <FaFileAlt />,
+    tagline: 'Ask questions across files and check each answer against the source.',
+    description: [
+      'Upload PDFs, Markdown or plain text and open the cited passage to verify an answer.',
+      'The browser demo combines MiniLM and BM25 with optional BGE reranking. Files stay on your device.',
+      'The local FastAPI backend uses Qwen3 embeddings, Chroma and Ollama to generate and check answers.',
+    ],
+    tech: ['Python', 'FastAPI', 'LangChain', 'Chroma', 'BM25', 'Ollama'],
+    color: 'from-teal-800 via-cyan-800 to-indigo-900',
+    accentColor: '#14B8A6',
+    github: 'https://github.com/skx56/Docuquery',
+    live: 'https://skx56.github.io/Docuquery/',
+  },
+  {
+    id: 'syntra',
+    title: 'Syntra AI',
+    shortTitle: 'Syntra AI',
+    icon: <FaBrain />,
+    tagline: 'A multi-agent workspace for documents, code and generated files.',
+    description: [
+      'LangGraph routes chat, document questions and web searches to specialist agents. Ollama runs local models.',
+      'Preview code, analyze images and export the results as PDF or PowerPoint files.',
+    ],
+    tech: ['LangGraph', 'MongoDB', 'Docker', 'Ollama'],
+    color: 'from-indigo-900 via-violet-800 to-blue-900',
+    accentColor: '#9984ff',
+    github: 'https://github.com/skx56/Syntra-AI',
+  },
+  {
     id: 'echo',
     title: 'Echo — Real-Time Voice Agent',
     shortTitle: 'Echo',
@@ -37,7 +69,7 @@ const projects: Project[] = [
     description: [
       'Built a duplex voice agent with WebRTC, speech recognition, tool routing, and speech synthesis.',
       'Barge-in cancels the in-flight turn: agent generation, TTS, tools, and Twilio audio.',
-      'A Hinglish bench measures tool accuracy, time-to-first-audio, and barge-in latency.',
+      'The public demo supports English, Hindi and Hinglish with a rule-based router and sample data.',
     ],
     tech: ['TypeScript', 'WebRTC', 'Twilio', 'TTS', 'Tool calling'],
     color: 'from-cyan-400 via-sky-500 to-indigo-500',
@@ -116,23 +148,6 @@ const projects: Project[] = [
     emoji: '🔗',
   },
   {
-    id: 'docuquery',
-    title: 'Docuquery — Semantic RAG',
-    shortTitle: 'Docuquery',
-    icon: <FaFileAlt />,
-    tagline: 'OCR, embeddings, and grounded answers over PDFs',
-    description: [
-      'OCR extraction with binarization, then chunking sized for embeddings.',
-      'Semantic search with all-mpnet-base-v2 and FAISS.',
-      'T5-large writes answers from the retrieved passages. Built at Tinkering Lab, IIT Roorkee.',
-    ],
-    tech: ['Python', 'FAISS', 'T5', 'OCR', 'RAG'],
-    color: 'from-teal-600 to-emerald-500',
-    accentColor: '#14B8A6',
-    github: 'https://github.com/skx56/Docuquery',
-    emoji: '📄',
-  },
-  {
     id: 'effecteval',
     title: 'EffectEval — Agent & Tool-Use Bench',
     shortTitle: 'EffectEval',
@@ -183,15 +198,15 @@ const projects: Project[] = [
   },
   {
     id: 'credit',
-    title: 'CreditGuard — Default Risk Model',
+    title: 'CreditGuard — Fraud & Default Risk',
     shortTitle: 'CreditGuard',
     icon: <FaCreditCard />,
-    tagline: 'Classification under a 22% default class',
+    tagline: 'Finding high-risk credit card activity in imbalanced datasets',
     description: [
-      'Logistic regression and random forest, with SMOTE on a 22% default class.',
-      '81% recall, 0.615 F2, 0.789 AUC-ROC, and about 40% fewer false negatives.',
+      'Prepare transaction data and engineer features for fraud and default prediction.',
+      'Train and evaluate classifiers, validate the pipeline and generate predictions.',
     ],
-    tech: ['Python', 'scikit-learn', 'SMOTE', 'Random Forest'],
+    tech: ['Python', 'scikit-learn', 'pandas', 'XGBoost'],
     color: 'from-rose-600 to-orange-500',
     accentColor: '#F43F5E',
     github: 'https://github.com/skx56/CreditGuard',
@@ -429,29 +444,21 @@ export default function ProjectsSection() {
           </h2>
         </div>
 
-        {/* Tab navigation */}
-        <div className="flex flex-nowrap overflow-x-auto w-full gap-2 py-4 mb-6 justify-start sm:justify-center px-2"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
-        >
-          {projects.map((project) => (
-            <button
-              key={project.id}
-              onClick={() => setActiveTab(project.id)}
-              className="ui-btn"
-              style={{
-                '--hover-btn-color': project.accentColor,
-                '--btn-default-bg': activeTab === project.id ? `${project.accentColor}1A` : 'var(--bg-card)',
-                borderColor: activeTab === project.id ? `${project.accentColor}66` : 'var(--bg-card-border)',
-                color: activeTab === project.id ? project.accentColor : 'var(--text-secondary)',
-                boxShadow: activeTab === project.id ? `0 0 20px ${project.accentColor}33` : '0 4px 15px 0 rgba(0, 0, 0, 0.2)',
-              } as React.CSSProperties}
-            >
-              <span>{project.shortTitle}</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
+          {projects.slice(0,4).map(p=>(
+            <button key={p.id} onClick={()=>setActiveTab(p.id)} aria-pressed={activeTab===p.id}
+              className="rounded-full border px-4 py-2 transition hover:border-teal-500"
+              style={{background:activeTab===p.id?'var(--text-primary)':'var(--bg-card)',color:activeTab===p.id?'var(--bg)':'var(--text-primary)',borderColor:'var(--divider)'}}>
+              {p.shortTitle}
             </button>
           ))}
+          <select aria-label="Browse all projects" className="rounded-full border px-4 py-2 max-w-full"
+            style={{background:'var(--bg)',borderColor:'var(--divider)'}}
+            value={projects.slice(0,4).includes(active)?'':activeTab} onChange={e=>setActiveTab(e.target.value)}>
+            <option value="" disabled>All {projects.length} projects</option>
+            {projects.map(p=><option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+          </select>
         </div>
-
-        {/* Project card */}
         <div
           key={active.id}
           className="rounded-2xl overflow-hidden"
@@ -497,6 +504,10 @@ export default function ProjectsSection() {
                 {active.title}
               </h3>
               <p className="text-white/90 font-medium text-xl border-l-4 border-white/30 pl-4 py-1">{active.tagline}</p>
+              <div className="mt-4 flex gap-3 flex-wrap text-sm font-bold">
+                {active.live && <a href={active.live} target="_blank" rel="noopener noreferrer" className="bg-white text-slate-900 rounded-full px-5 py-3 hover:bg-teal-100">Live demo ↗</a>}
+                {active.github && <a href={active.github} target="_blank" rel="noopener noreferrer" className="bg-black/50 rounded-full px-5 py-3 text-white hover:bg-black/70">Source ↗</a>}
+              </div>
             </div>
           </div>
 
@@ -609,11 +620,11 @@ export default function ProjectsSection() {
                 <p className="text-xs" style={{ color: 'var(--text-label)' }}>
                   Project {projects.findIndex((p) => p.id === active.id) + 1} of {projects.length}
                 </p>
-                <div className="flex gap-1.5 mt-2">
+                <div className="flex flex-wrap gap-1.5 mt-2">
                   {projects.map((p) => (
                     <button
                       key={p.id}
-                      onClick={() => setActiveTab(p.id)}
+                      aria-label={p.shortTitle} onClick={() => setActiveTab(p.id)}
                       className="h-1 rounded-full transition-all duration-300"
                       style={{
                         width: p.id === active.id ? '24px' : '8px',

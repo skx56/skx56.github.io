@@ -9,7 +9,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ['var(--font-nunito)', 'var(--font-inter)', 'sans-serif'],
-        display: ['var(--font-playfair)', 'Georgia', 'serif'],
+        display: ['var(--font-space-grotesk)', 'Georgia', 'serif'],
         mono: ['var(--font-space-grotesk)', 'monospace'],
         cartoon: ['var(--font-nunito)', 'sans-serif'],
       },

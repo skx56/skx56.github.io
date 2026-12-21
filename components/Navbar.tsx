@@ -5,10 +5,10 @@ import { FiGithub, FiLinkedin, FiMenu, FiX } from 'react-icons/fi'
 import ThemeToggle from '@/components/ThemeToggle'
 
 const navLinks = [
+  { label: 'Projects', href: '/#projects' },
   { label: 'About', href: '/#about' },
   { label: 'Experience', href: '/#experience' },
   { label: 'Leadership', href: '/#positions' },
-  { label: 'Projects', href: '/#projects' },
   { label: 'Skills', href: '/#skills' },
   { label: 'Contact', href: '/#contact' },
 ]
