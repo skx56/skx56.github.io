@@ -19,8 +19,8 @@ const facts = [
 ]
 
 const stats = [
-  { value: '6', label: 'Internships', color: '#14B8A6' },
-  { value: '15+', label: 'Projects', color: '#22D3EE' },
+  { value: '3', label: 'Technical internships', color: '#14B8A6' },
+  { value: '7', label: 'Selected projects', color: '#22D3EE' },
   { value: '6', label: 'Campus roles', color: '#F97316' },
   { value: '20+', label: 'Technologies', color: '#10B981' },
 ]
